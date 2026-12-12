@@ -1280,7 +1280,7 @@
     <div class="header-actions">
       <button class="icon-btn icon-only" onclick="exportData()" title="Завантажити резервну копію даних">💾</button>
       <button class="icon-btn icon-only" onclick="document.getElementById('importFile').click()" title="Завантажити дані з файлу">📂</button>
-      <button class="icon-btn icon-only" onclick="resetAllData()" title="Обнулити всі дані і почати спочатку">🗑️</button>
+      <button class="icon-btn icon-only" onclick="resetClientData()" title="Очистити все, що стосується клієнтів">🧹</button>
       <button class="icon-btn icon-only" onclick="openModal()" title="Додати замовлення">➕</button>
       <button class="icon-btn icon-only" onclick="openQuickOrderModal()" title="Швидке замовлення">⚡</button>
       <button class="icon-btn icon-only" onclick="openPurchaseModal()" title="Закупівля для клієнта">✂️</button>
@@ -4563,24 +4563,35 @@ function exportData(){
   URL.revokeObjectURL(url);
 }
 
-function resetAllData(){
-  if(!confirm('Обнулити ВСІ дані (замовлення, борги, гаманці, дошку, історію) і почати спочатку?')) return;
-  if(!confirm('Точно? Скидання торкнеться і хмари, тобто всіх пристроїв. Перед цим автоматично завантажиться резервна копія.')) return;
+function isClientCell(c){
+  return !!c && (c.category === 'Матеріали від клієнта' || !!c.clientName);
+}
+
+function resetClientData(){
+  const clientCellsCount = boardCells.filter(isClientCell).length;
+  const msg = 'Видалити все, що стосується клієнтів?\n\n' +
+    '• Картки клієнтів: ' + clientCards.length + '\n' +
+    '• Операції по клієнтах (з архівом): ' + (clientTx.length + archivedClientTx.length) + '\n' +
+    '• Мої борги клієнтам: ' + clientDebts.length + '\n' +
+    '• Борги клієнтів мені: ' + clientReceivables.length + '\n' +
+    '• Черга закупівель для клієнтів: ' + clientPurchaseQueue.length + '\n' +
+    '• Клієнтські кристали на дошці: ' + clientCellsCount + '\n\n' +
+    'Мої особисті гроші, замовлення, борги, заначки і журнали доходів/витрат НЕ зачіпаються.\n' +
+    'Спочатку автоматично завантажиться резервна копія. Зміна піде в хмару на всі пристрої.';
+  if(!confirm(msg)) return;
   exportData(); // safety backup before wiping
-  const fresh = {
-    sources: [
-      {id:'s1', name:'Пошиття костюмів', category:'Мій прихід', clicks:0},
-      {id:'s2', name:'Від Провидіння', category:'Мій прихід', clicks:0}
-    ],
-    sourceIdCounter: 3,
-    boardCells: new Array(BOARD_COLS*BOARD_ROWS).fill(null)
-  };
-  suppressSync = true;
-  applyState(fresh);
+
+  clientCards = [];            clientCardIdCounter = 1;
+  clientTx = [];               archivedClientTx = [];   clientTxIdCounter = 1;
+  clientDebts = [];            clientDebtIdCounter = 1;
+  clientReceivables = [];      clientReceivableIdCounter = 1;
+  clientPurchaseQueue = [];    clientPurchaseIdCounter = 1;
+  boardCells = boardCells.map(c => isClientCell(c) ? null : c);
+  selectedCellIdx = null;
+
   renderEverything();
-  suppressSync = false;
   clearTimeout(syncTimer);
-  doSync(); // writes empty state to localStorage + Firestore with a new timestamp
+  doSync(); // writes to localStorage + Firestore with a new timestamp
 }
 
 function importData(event){
