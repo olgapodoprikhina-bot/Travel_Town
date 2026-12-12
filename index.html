@@ -1968,15 +1968,34 @@ const ASSEMBLY = {
 // e.g. needle+needle -> spool, spool+spool -> scissors; candy+candy -> lollipop, lollipop+lollipop -> cake
 function tryMerge(a, b){
   if(a.category !== b.category) return null;
-  if(a.icon !== b.icon) return null;
   const icons = SOURCE_ICONS[a.category] || ORDER_ICONS[a.category];
   if(!icons) return null;
-  const tierIdx = icons.indexOf(a.icon);
-  if(tierIdx === -1) return null;
 
   const aName = a.clientName || null;
   const bName = b.clientName || null;
   const mergedClientName = (aName || bName) ? (aName === bName ? aName : 'Змішано') : null;
+
+  if(a.icon !== b.icon){
+    // spool + scissors: allowed in categories that assemble further (Мій прихід).
+    // The scissors keep their pieces; a spool counts as half a piece (two spools = one scissors).
+    const asm = ASSEMBLY[a.category];
+    if(!asm) return null;
+    const top = icons.length - 1;
+    const ia = icons.indexOf(a.icon), ib = icons.indexOf(b.icon);
+    const mixed = (ia === top && ib === top - 1) || (ia === top - 1 && ib === top);
+    if(!mixed) return null;
+    const pa = ia === top ? (a.pieces || 1) : 0.5;
+    const pb = ib === top ? (b.pieces || 1) : 0.5;
+    const total = pa + pb;
+    const val = a.value + b.value;
+    if(total >= asm.maxPieces){
+      return {icon: asm.finalIcon, category: a.category, value: val, pieces: asm.maxPieces, clientName: mergedClientName};
+    }
+    return {icon: icons[top], category: a.category, value: val, pieces: total, clientName: mergedClientName};
+  }
+
+  const tierIdx = icons.indexOf(a.icon);
+  if(tierIdx === -1) return null;
 
   if(tierIdx + 1 < icons.length){
     // normal ladder upgrade to the next tier
