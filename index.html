@@ -1280,6 +1280,7 @@
     <div class="header-actions">
       <button class="icon-btn icon-only" onclick="exportData()" title="Завантажити резервну копію даних">💾</button>
       <button class="icon-btn icon-only" onclick="document.getElementById('importFile').click()" title="Завантажити дані з файлу">📂</button>
+      <button class="icon-btn icon-only" onclick="resetAllData()" title="Обнулити всі дані і почати спочатку">🗑️</button>
       <button class="icon-btn icon-only" onclick="openModal()" title="Додати замовлення">➕</button>
       <button class="icon-btn icon-only" onclick="openQuickOrderModal()" title="Швидке замовлення">⚡</button>
       <button class="icon-btn icon-only" onclick="openPurchaseModal()" title="Закупівля для клієнта">✂️</button>
@@ -4560,6 +4561,26 @@ function exportData(){
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function resetAllData(){
+  if(!confirm('Обнулити ВСІ дані (замовлення, борги, гаманці, дошку, історію) і почати спочатку?')) return;
+  if(!confirm('Точно? Скидання торкнеться і хмари, тобто всіх пристроїв. Перед цим автоматично завантажиться резервна копія.')) return;
+  exportData(); // safety backup before wiping
+  const fresh = {
+    sources: [
+      {id:'s1', name:'Пошиття костюмів', category:'Мій прихід', clicks:0},
+      {id:'s2', name:'Від Провидіння', category:'Мій прихід', clicks:0}
+    ],
+    sourceIdCounter: 3,
+    boardCells: new Array(BOARD_COLS*BOARD_ROWS).fill(null)
+  };
+  suppressSync = true;
+  applyState(fresh);
+  renderEverything();
+  suppressSync = false;
+  clearTimeout(syncTimer);
+  doSync(); // writes empty state to localStorage + Firestore with a new timestamp
 }
 
 function importData(event){
