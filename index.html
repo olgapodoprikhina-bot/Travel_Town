@@ -1281,6 +1281,7 @@
       <button class="icon-btn icon-only" onclick="exportData()" title="Завантажити резервну копію даних">💾</button>
       <button class="icon-btn icon-only" onclick="document.getElementById('importFile').click()" title="Завантажити дані з файлу">📂</button>
       <button class="icon-btn icon-only" onclick="resetClientData()" title="Очистити все, що стосується клієнтів">🧹</button>
+      <button class="icon-btn icon-only" onclick="setBalances()" title="Виставити суму в гаманці та в заначці">🎯</button>
       <button class="icon-btn icon-only" onclick="openModal()" title="Додати замовлення">➕</button>
       <button class="icon-btn icon-only" onclick="openQuickOrderModal()" title="Швидке замовлення">⚡</button>
       <button class="icon-btn icon-only" onclick="openPurchaseModal()" title="Закупівля для клієнта">✂️</button>
@@ -4592,6 +4593,45 @@ function resetClientData(){
   renderEverything();
   clearTimeout(syncTimer);
   doSync(); // writes to localStorage + Firestore with a new timestamp
+}
+
+function setBalances(){
+  const askNum = (text, def) => {
+    const raw = prompt(text, String(def));
+    if(raw === null) return null;
+    const n = parseFloat(String(raw).replace(',', '.'));
+    return (isNaN(n) || n < 0) ? NaN : n;
+  };
+  const wallet = askNum('Скільки вільних грошей має бути у гаманці (грн)?', 50);
+  if(wallet === null) return;
+  if(isNaN(wallet)){ alert('Потрібне число, не менше нуля.'); return; }
+  const jar = askNum('Скільки має бути в заначці (грн)?', 200);
+  if(jar === null) return;
+  if(isNaN(jar)){ alert('Потрібне число, не менше нуля.'); return; }
+
+  const msg = 'Виставити баланси?\n\n' +
+    '👛 Гаманець: ' + totalSum.toLocaleString('uk-UA') + ' → ' + wallet.toLocaleString('uk-UA') + ' грн\n' +
+    '🫙 Заначка: ' + jarBalance.toLocaleString('uk-UA') + ' → ' + jar.toLocaleString('uk-UA') + ' грн\n\n' +
+    'Усі мої особисті іконки на дошці замінються однією на суму гаманця. Клієнтські кристали, банка 10%, замовлення й борги не зачіпаються.\n' +
+    'Спочатку автоматично завантажиться резервна копія. Зміна піде в хмару на всі пристрої.';
+  if(!confirm(msg)) return;
+  exportData(); // safety backup
+
+  // remove personal money cells (everything except client crystals), then add one cell for the wallet
+  boardCells = boardCells.map((c, i) => (c && !isClientCell(c) && i !== JAR_INDEX && i !== JAR10_INDEX) ? null : c);
+  totalSum = 0;
+  if(wallet > 0){
+    const idx = findEmptyBoardIndex();
+    if(idx === -1){ alert('Дошка заповнена клієнтськими кристалами — звільни клітинку і спробуй ще раз.'); renderEverything(); return; }
+    boardCells[idx] = {icon: tierIcon('Мій прихід', wallet), category:'Мій прихід', value: wallet, pieces:1};
+    totalSum = wallet;
+  }
+  jarBalance = jar;
+  selectedCellIdx = null;
+
+  renderEverything();
+  clearTimeout(syncTimer);
+  doSync();
 }
 
 function importData(event){
