@@ -1855,9 +1855,10 @@ const ORDER_ICONS = {
 };
 let sources = [
   {id:'s1', name:'Пошиття костюмів', category:'Мій прихід', clicks:0},
-  {id:'s2', name:'Від Провидіння', category:'Мій прихід', clicks:0}
+  {id:'s2', name:'Від Провидіння', category:'Мій прихід', clicks:0},
+  {id:'s3', name:'З/п Сільпо', category:'Мій прихід', clicks:0}
 ];
-let sourceIdCounter = 3;
+let sourceIdCounter = 4;
 
 let debts = [];
 let debtIdCounter = 1;
@@ -4428,6 +4429,13 @@ function gatherState(){
   };
 }
 
+function ensureSource(name){
+  if(sources.some(x => x.name.trim().toLowerCase() === name.toLowerCase())) return;
+  let id;
+  do { id = 's' + (sourceIdCounter++); } while(sources.some(x => x.id === id));
+  sources.push({id, name, category:'Мій прихід', clicks:0});
+}
+
 function applyState(data){
   orders = data.orders || [];
   paidOrders = data.paidOrders || [];
@@ -4435,6 +4443,7 @@ function applyState(data){
   idCounter = data.idCounter || 1;
   sources = data.sources || sources;
   sourceIdCounter = data.sourceIdCounter || sourceIdCounter;
+  ensureSource('З/п Сільпо'); // make sure this income source exists, also in older saved data/backups
   debts = data.debts || [];
   debtIdCounter = data.debtIdCounter || 1;
   clientDebts = data.clientDebts || [];
